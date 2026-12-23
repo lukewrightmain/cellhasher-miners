@@ -18,12 +18,13 @@ that fee minute is skipped. The code is in `fee.cpp`.
 
 ## Building
 
-`build-android.sh NDK_FOLDER OUTPUT` makes the program that phones download, `bin/ccminer`. `build.sh` builds it on an ARM64
-Linux machine. `tests/` checks the hashes and the fee; GitHub Actions runs both on every change.
+`build-android.sh NDK_FOLDER OUTPUT` makes `bin/ccminer`, the program that phones download. `build.sh` builds the miner on
+an ARM64 Linux machine. `tests/` checks the hashes and the fee. On every change, GitHub Actions runs the tests, builds
+`bin/ccminer` and commits it to the branch.
 
 ## Licence and credits
 
 GPLv3, see `LICENSE.txt`. Based on [ccminer-ARM-percore](https://github.com/zzpajk/ccminer-ARM-percore) by zzpajk
 (commit 4cb9680), which builds on the ARM miners by Oink70 and monkins1010 and on ccminer by tpruvot, Christian Buchner
-and Christian H. Changes made here in December 2026: the 1% fee, the name and version, and the build script, and files that the ARM build
-does not use were removed.
+and Christian H. Changes made here in December 2026: the 1% fee, the name and version, new build scripts, and the removal
+of files that the ARM build does not use.

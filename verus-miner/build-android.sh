@@ -23,6 +23,6 @@ cmake --build jansson/out -j --target install
   make -s -j"$(nproc)" build_generated && make -s -j"$(nproc)" libcrypto.a && cp libcrypto.a "$work/deps/lib/" && cp -r include/openssl "$work/deps/include/" )
 
 mkdir -p "$(dirname "$out")"
-CC=aarch64-linux-android24-clang CXX=aarch64-linux-android24-clang++ LIBS="-L$work/deps/lib -static-libstdc++ -s" \
+CC=aarch64-linux-android24-clang CXX=aarch64-linux-android24-clang++ LIBS="-L$work/deps/lib -static-libstdc++ -s -Wl,--gc-sections" \
 	"$here/build.sh" "$out" -DCURL_STATICLIB -I"$work/deps/include"
 ls -l "$out"
