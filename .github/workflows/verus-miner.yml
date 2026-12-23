@@ -1,0 +1,31 @@
+name: Verus miner
+
+on:
+  push:
+    paths: ["verus-miner/**", ".github/workflows/verus-miner.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y clang lld libcurl4-openssl-dev libjansson-dev libssl-dev
+      - name: Hash tests
+        run: verus-miner/tests/hash_tests.sh
+      - name: Fee test
+        run: |
+          verus-miner/build.sh "$PWD/miner" -DFEE_PERIOD=20 -DFEE_SLICE=4 '-DFEE_URL="stratum+tcp://127.0.0.1:5002"'
+          python3 verus-miner/tests/fee_test.py ./miner
+
+  android:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: verus-miner/build-android.sh "$ANDROID_NDK_LATEST_HOME" ccminer
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ccminer-android-arm64
+          path: ccminer

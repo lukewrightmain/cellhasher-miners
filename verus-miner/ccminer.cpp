@@ -3898,7 +3898,7 @@ int main(int argc, char *argv[])
         printf("Per-core tuned by zpajk (github.com/zzpajk/ccminer-ARM-percore)\n");
         printf("Goto https://wiki.verus.io/#!index.md for mining setup guides. \n");
         printf("Source code (GPLv3): " PACKAGE_URL " \n");
-        printf("Fee: " FEE_PERCENT " of mining time (%d of every %d seconds) goes to Cellhasher, " FEE_ADDRESS "\n\n", FEE_SLICE, FEE_PERIOD);
+        printf("Fee: %s of mining time (%d of every %d seconds) goes to Cellhasher, %s\n\n", FEE_PERCENT, FEE_SLICE, FEE_PERIOD, FEE_ADDRESS);
 	printf("Verus variant: %s\n\n", VERUS_VARIANT_NAME);
 
 	rpc_user = strdup("");

@@ -16,9 +16,14 @@ The miner has a 1% fee. For 60 seconds out of every 100 minutes it mines for Cel
 time it runs. The first fee minute comes at a random point in the first 100 minutes. If the fee pool can't be reached,
 that fee minute is skipped. The code is in `fee.cpp`.
 
+## Building
+
+`build-android.sh NDK_FOLDER OUTPUT` makes the program that phones download, `bin/ccminer`. `build.sh` builds it on an ARM64
+Linux machine. `tests/` checks the hashes and the fee; GitHub Actions runs both on every change.
+
 ## Licence and credits
 
 GPLv3, see `LICENSE.txt`. Based on [ccminer-ARM-percore](https://github.com/zzpajk/ccminer-ARM-percore) by zzpajk
 (commit 4cb9680), which builds on the ARM miners by Oink70 and monkins1010 and on ccminer by tpruvot, Christian Buchner
-and Christian H. Changes made here in December 2026: the 1% fee, the name and version, and files that the ARM build
+and Christian H. Changes made here in December 2026: the 1% fee, the name and version, and the build script, and files that the ARM build
 does not use were removed.

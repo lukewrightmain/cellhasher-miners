@@ -3,6 +3,7 @@
 #include <string.h>
 #include <stdint.h>
 #include <time.h>
+#include <unistd.h>
 
 #include "miner.h"
 #include "fee.h"
@@ -45,7 +46,7 @@ bool fee_poll(void)
 		return false;
 	fee_active = true;
 	slice_start = t;
-	applog(LOG_NOTICE, "Cellhasher fee (" FEE_PERCENT "): mining %d seconds for " FEE_ADDRESS, FEE_SLICE);
+	applog(LOG_NOTICE, "Cellhasher fee (%s): mining %d seconds for %s", FEE_PERCENT, FEE_SLICE, FEE_ADDRESS);
 	return true;
 }
 
