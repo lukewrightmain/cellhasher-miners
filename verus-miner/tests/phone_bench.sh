@@ -4,8 +4,9 @@
 # BIG MIDDLE SMALL: one CPU number of each core type (7 4 0 on a Snapdragon 888).
 # It times every VerusHash 2.3 variant twice on each core type, then all cores, then mines 5 minutes to WALLET.
 cd "$(dirname "$0")" || exit 1
-heat() { dumpsys battery | grep temperature | tr -dc 0-9; }
-cool() { n=0; while [ "$(heat)" -gt 400 ] && [ $n -lt 20 ]; do sleep 15; n=$((n + 1)); done; }
+# whole degrees next to the processor (Samsung's "AP" sensor), 0 on phones without it; the battery sensor reads -20 without a battery
+heat() { t=$(dumpsys thermalservice | grep -m 1 'mName=AP,' | sed 's/.*mValue=//;s/\..*//'); echo "${t:-0}"; }
+cool() { n=0; while [ "$(heat)" -gt 40 ] && [ $n -lt 20 ]; do sleep 15; n=$((n + 1)); done; }
 t() {
 	cpu=$1; shift; cool
 	r=$(env VERUS_V23=1 VERUS_PIN="$cpu" "$@" ./ccminer -a verus --benchmark -t 1 --no-color --time-limit=12 2>&1)
@@ -26,5 +27,5 @@ cool; echo "== all cores, 90 s"
 VERUS_V23=1 ./ccminer -a verus --benchmark --no-color --time-limit=90 2>&1 | grep -v 'CPU T'
 cool; echo "== real pool, 5 min"
 timeout 300 ./ccminer -a verus -o stratum+tcp://na.luckpool.net:3960 -u "$4" -p x --no-color 2>&1 | grep -v 'CPU T'
-echo "battery $(heat)"
+echo "temperature $(heat)"
 echo FINISHED
