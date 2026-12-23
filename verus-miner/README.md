@@ -9,6 +9,9 @@ One program holds several versions of the hash code. Each mining thread looks at
 version that measured fastest there, so the big and small cores of one phone get different code. The choice is made in
 `verus_sel_for_cpu()` in `verus/verusscan.cpp`, and each thread prints its choice when it starts.
 
+With fewer threads than cores, the big cores are used first. A Galaxy Z Fold3 (Snapdragon 888) makes 7.0 MH/s with 8
+threads and 5.1 MH/s with 4. `tests/phone_bench.sh` measures the versions on another phone.
+
 ## 1% fee
 
 The miner has a 1% fee. For 60 seconds out of every 100 minutes it mines for Cellhasher, to
