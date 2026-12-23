@@ -1,0 +1,37 @@
+name: Check miner scripts
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile every Python script
+        run: |
+          python - <<'EOF'
+          import glob, json, sys
+
+          failed = False
+          for path in sorted(glob.glob("*.json")):
+              with open(path, encoding="utf-8") as f:
+                  miner = json.load(f)["minerType"]
+              for key in ("installScript", "runScript", "stopScript", "uninstallScript"):
+                  if miner.get(key + "Language", "Python") != "Python":
+                      continue
+                  try:
+                      compile(miner.get(key) or "", f"{path}:{key}", "exec")
+                  except SyntaxError as e:
+                      failed = True
+                      print(f"::error file={path}::{key} line {e.lineno}: {e.msg}")
+          sys.exit(failed)
+          EOF
