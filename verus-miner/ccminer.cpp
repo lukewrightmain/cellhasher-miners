@@ -648,7 +648,12 @@ static void affine_to_cpu_mask(int id, unsigned long mask) {
 #if !(defined(__ANDROID__) || (__ANDROID_API__ > 23))
 		pthread_setaffinity_np(thr_info[id].pth, sizeof(&set), &set);
 #else
-		sched_setaffinity(0, sizeof(&set), &set);
+		/* Android parks idle big cores and refuses to pin a thread to a parked one. Keep trying: the load of
+		 * the threads doing this wakes the cores up. */
+		const time_t until = time(NULL) + 5;
+		int rc;
+		while ((rc = sched_setaffinity(0, sizeof(&set), &set)) != 0 && time(NULL) < until);
+		if (rc) applog(LOG_WARNING, "Thread %d could not be bound to its CPU core (mask %lx)", id, mask);
 #endif
 	}
 }
