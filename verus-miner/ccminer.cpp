@@ -2029,10 +2029,14 @@ static void *miner_thread(void *userdata)
 		affine_to_cpu_mask(thr_id, 1UL << pin_cpu);
 	} else if (num_cpus > 1) {
 		if (opt_affinity == -1L && opt_n_threads > 1) {
+			int cpu = thr_id % num_cpus;
+#ifdef __ANDROID__
+			cpu = num_cpus - 1 - cpu;   /* phones number their big cores last: use those first when there are fewer threads than cores */
+#endif
 			if (opt_debug)
 				applog(LOG_DEBUG, "Binding thread %d to cpu %d (mask %x)", thr_id,
-						thr_id % num_cpus, (1UL << (thr_id % num_cpus)));
-			affine_to_cpu_mask(thr_id, 1 << (thr_id % num_cpus));
+						cpu, (1UL << cpu));
+			affine_to_cpu_mask(thr_id, 1UL << cpu);
 		} else if (opt_affinity != -1L) {
 			if (opt_debug)
 				applog(LOG_DEBUG, "Binding thread %d to cpu mask %lx", thr_id,

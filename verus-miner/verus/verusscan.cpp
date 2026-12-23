@@ -395,6 +395,11 @@ static int verus_sel_for_cpu(int cpu)
 		/* Cortex-A76 too: S20 (Exynos 990), 2026-11-14: one thread 483 1642 -> 7552 1701 kH/s (+3.6%); sustained
 		 * all-core 7.070 -> 7.191 MH/s (+1.7%). */
 		if (g_impl[cpu] == 0x41 && (g_part[cpu] == 0xd0a || g_part[cpu] == 0xd0b)) sel = 7552;
+		/* Cortex-X1 and A78: lean without fold (2467), run with four lanes on the X1 (verus_x4) and three on the A78
+		 * (verus_x3). VerusHash 2.3, Snapdragon 888 (SM-F926U), one thread, two passes each, 2026-12-23: X1 483 1006 / 994
+		 * kH/s -> x4 2467 1178 / 1186 (+18%), x3 2467 1161 / 1150; A78 483 1044 / 1047 -> x3 2467 1176 / 1177 (+12.5%),
+		 * x4 2467 1166 / 1166. */
+		if (g_impl[cpu] == 0x41 && (g_part[cpu] == 0xd44 || g_part[cpu] == 0xd41)) sel = 2467;
 		/* Mongoose M1/M2: fold (1024), the round count of cases 0x14 / 0x18 in the case jump. S8 (M2), one
 		 * thread, simpleperf 2026-11-11: 384 -> 1408 = 59.5 -> 48.4 mispredicts and 2281 -> 2177 instructions
 		 * per hash, 2365 -> 2294 cycles, 973 -> 1004 kH/s (+3.1%, two runs each). On top of sel2 (387 -> 1411,
@@ -444,7 +449,8 @@ static int verus_sel_for_cpu(int cpu)
 
 /* testing aid: VERUS_X3=1 runs three nonces per step on the cores whose SEL is 3456 or 265600 (lean) */
 /* Three nonces per step (applies to SEL 419 / 2467 / 3456 / 265600). VERUS_X3=1 forces it on, VERUS_X3=0 off;
- * unset: on for Mongoose M3 / M4 / M5 (53:002-004), whose 64 KB L1D holds three key copies. 20-min sustained,
+ * unset: on for Cortex-A78 / X1 (figures in verus_sel_for_cpu) and
+ * Mongoose M3 / M4 / M5 (53:002-004), whose 64 KB L1D holds three key copies. 20-min sustained,
  * 2026-11-14: S9 (M3) 6.231 -> 6.360 MH/s, S10 (M4) 7.034 -> 7.110, S20 (M5) 7.071 -> 7.120. The S8's M2
  * (32 KB L1D) loses with it. Decided once per thread (threads are pinned). */
 /* VerusHash 2.3 on the Mongoose M2 (S8) with no VERUS_SEL set: the 7552 rounds with the case 0x18 remainders from one
@@ -483,7 +489,7 @@ static inline bool verus_x3()
 		t = 0;
 #ifdef VERUS_PERCORE
 		const int cpu = sched_getcpu();
-		if (cpu >= 0 && cpu < 1024 && g_impl[cpu] == 0x53 && g_part[cpu] >= 0x002 && g_part[cpu] <= 0x004) t = 1;
+		if (cpu >= 0 && cpu < 1024 && ((g_impl[cpu] == 0x53 && g_part[cpu] >= 0x002 && g_part[cpu] <= 0x004) || (g_impl[cpu] == 0x41 && (g_part[cpu] == 0xd41 || g_part[cpu] == 0xd44)))) t = 1;   /* M3-M5, A78, X1 */
 #endif
 	}
 	return t == 1;
@@ -491,7 +497,7 @@ static inline bool verus_x3()
 
 /* VerusHash 2.3 only: four nonces per step on the cores whose 2.3 SEL is 7552, 2467 or 419 (four key copies,
  * ~35 KB of L1D). 7552 cores run the 2467 form, since 7552's threaded rounds are two-lane only. VERUS_X4=1 forces
- * it on, VERUS_X4=0 off; unset: on for Cortex-A76 (41:d0b) and Mongoose M5 (53:004), the S20's big cores.
+ * it on, VERUS_X4=0 off; unset: on for Cortex-X1 (41:d44), Cortex-A76 (41:d0b) and Mongoose M5 (53:004), the S20's big cores.
  * 20-min sustained 2.3, 8 threads, 2026-11-28 (with the selector rows): S20 6.08 -> 6.32 MH/s (A76 threads
  * 1260 -> 1340, M5 1270 -> 1305); S10 (A75 + M4) 5.82 -> 5.71, so not there. Decided once per thread. */
 static inline bool verus_x4()
@@ -510,7 +516,7 @@ static inline bool verus_x4()
 		if (env == 2) t = (cpu >= 0 && cpu < 64 && ((mask >> cpu) & 1)) ? 1 : 0;
 #ifdef VERUS_PERCORE
 		else
-		if (cpu >= 0 && cpu < 1024 && ((g_impl[cpu] == 0x41 && g_part[cpu] == 0xd0b) || (g_impl[cpu] == 0x53 && (g_part[cpu] == 0x004 || g_part[cpu] == 0x002)))) t = 1;   /* A76, M5, M3 */
+		if (cpu >= 0 && cpu < 1024 && ((g_impl[cpu] == 0x41 && (g_part[cpu] == 0xd0b || g_part[cpu] == 0xd44)) || (g_impl[cpu] == 0x53 && (g_part[cpu] == 0x004 || g_part[cpu] == 0x002)))) t = 1;   /* A76, X1, M5, M3 */
 #endif
 	}
 	return t == 1;

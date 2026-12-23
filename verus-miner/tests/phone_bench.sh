@@ -25,9 +25,9 @@ cat /sys/devices/system/cpu/cpu*/cpufreq/cpuinfo_max_freq | tr '\n' ' '; echo
 big "$1"; big "$2"; small "$3"; big "$1"; big "$2"; small "$3"
 for prio in 0 1; do
 	cool; echo "== all cores, 90 s, --cpu-priority $prio"
-	VERUS_V23=1 ./ccminer -a verus --benchmark --no-color --cpu-priority $prio --time-limit=90 2>&1 | grep -E 'thread|Benchmark|bound'
+	VERUS_V23=1 ./ccminer -a verus --benchmark -t "$(nproc)" --no-color --cpu-priority $prio --time-limit=90 2>&1 | grep -E 'thread|Benchmark|bound'
 done
 cool; echo "== real pool, 5 min"
-timeout 300 ./ccminer -a verus -o stratum+tcp://na.luckpool.net:3960 -u "$4" -p x --no-color 2>&1 | grep -v 'CPU T'
+timeout 300 ./ccminer -a verus -t "$(nproc)" -o stratum+tcp://na.luckpool.net:3960 -u "$4" -p x --no-color 2>&1 | grep -v 'CPU T'
 echo "temperature $(heat)"
 echo FINISHED
