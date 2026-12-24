@@ -43,7 +43,7 @@ mkdir -p "$out"
 for v in stock fast; do
 	cmake -S $v -B $v/out "${opts[@]}"
 	cmake --build $v/out -j"$(nproc)"
-	$strip $v/out/xmrig
-	cp $v/out/xmrig "$out/xmrig-$v"
+	$strip $v/out/xmrig-zecnero
+	cp $v/out/xmrig-zecnero "$out/xmrig-$v"
 done
 file "$out"/xmrig-*; ls -l "$out"
