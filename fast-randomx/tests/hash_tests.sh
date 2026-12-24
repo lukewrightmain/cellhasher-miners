@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Checks that the miners give the official RandomX results: XMRig's --bench hashes a fixed set of inputs and
 # prints one sum, which must equal the reference sum from XMRig's own table (BenchState_test.h, 2+ threads).
-# Usage: hash_tests.sh FOLDER_WITH_xmrig-stock_AND_xmrig-fast [SIZE]   (SIZE 10K or 250K, default 10K)
+# Usage: hash_tests.sh FOLDER_WITH_xmrig-stock_AND_xmrig-fast [SIZE]   (SIZE 10000 or 250K, default 10000)
 set -uo pipefail
-dir=$1; size=${2:-10K}
+dir=$1; size=${2:-10000}
 declare -A want=(
-	[rx/0:10K]=4A597463865ACF0E [rx/0:250K]=7D6054757BB08A63
-	[rx/2:10K]=57D2051D099613A4 [rx/2:250K]=18CF741A71484072
-	[rx/zecnero2:10K]=A8CEF9DCA5F227BC [rx/zecnero2:250K]=85507AECB4CCA1A6
+	[rx/0:10000]=4A597463865ACF0E [rx/0:250K]=7D6054757BB08A63
+	[rx/2:10000]=57D2051D099613A4 [rx/2:250K]=18CF741A71484072
+	[rx/zecnero2:10000]=A8CEF9DCA5F227BC [rx/zecnero2:250K]=85507AECB4CCA1A6
 )
 threads=$(( $(nproc) < 2 ? 2 : $(nproc) ))
 log=$(mktemp); failed=0
