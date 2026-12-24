@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# XMRig writes nothing to a plain file on stdout, so the runs log with --log-file.
 # Checks that the miners give the official RandomX results: XMRig's --bench hashes a fixed set of inputs and
 # prints one sum, which must equal the reference sum from XMRig's own table (BenchState_test.h, 2+ threads).
 # Usage: hash_tests.sh FOLDER_WITH_xmrig-stock_AND_xmrig-fast
@@ -13,7 +14,7 @@ log=$(mktemp); failed=0
 
 # prints the hash sum and speed of one benchmark run
 bench() {
-	"$@" --bench="$size" -t "$threads" --no-color > "$log" 2>&1 & pid=$!
+	rm -f "$log"; "$@" --bench="$size" -t "$threads" --no-color --log-file="$log" > "$log.out" 2>&1 & pid=$!
 	for _ in $(seq 1800); do grep -q 'hash sum' "$log" && break; kill -0 $pid 2>/dev/null || break; sleep 1; done
 	kill $pid 2>/dev/null; wait $pid 2>/dev/null
 	grep -o 'benchmark finished.*' "$log" | sed 's/.*(\(.*h\/s\)).*= *\([0-9A-F]*\).*/\2 \1/'
@@ -23,7 +24,7 @@ check() {
 	local label=$1; shift
 	read -r got speed < <(bench "$@")
 	if [ "${got:-}" = "${want[$algo:$size]}" ]; then echo "PASS $algo $label ($speed)"
-	else echo "FAIL $algo $label: got '${got:-nothing}', want ${want[$algo:$size]}"; tail -20 "$log"; failed=1; fi
+	else echo "FAIL $algo $label: got '${got:-nothing}', want ${want[$algo:$size]}"; tail -20 "$log" "$log.out"; failed=1; fi
 }
 
 # every prefetch setting on Monero; the defaults on RandomX v2 and Zecnero
@@ -33,5 +34,5 @@ for algo in rx/0 rx/2 rx/zecnero2; do
 done
 algo=rx/2; check "fast CH_RX_PREFETCH=6" env CH_RX_PREFETCH=6 "$dir/xmrig-fast" -a "$algo"
 algo=rx/0; for p in 0 1 2 4 5 6; do check "fast CH_RX_PREFETCH=$p" env CH_RX_PREFETCH=$p "$dir/xmrig-fast" -a "$algo"; done
-rm -f "$log"
+rm -f "$log" "$log.out"
 exit $failed

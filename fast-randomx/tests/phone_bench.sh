@@ -14,8 +14,8 @@ cool() { n=0; while [ "$(heat)" -gt $((base + 2)) ] && [ $n -lt 40 ]; do sleep 1
 ps=/sys/class/power_supply/battery
 
 run() { # run NAME SIZE ENV... PROGRAM
-	name=$1; size=$2; shift 2; cool; t0=$(heat)
-	"$@" --bench="$size" -a rx/0 -t "$THREADS" --cpu-affinity="$MASK" --no-color > run.log 2>&1 & pid=$!
+	name=$1; size=$2; shift 2; cool; t0=$(heat); rm -f run.log
+	"$@" --bench="$size" -a rx/0 -t "$THREADS" --cpu-affinity="$MASK" --no-color --log-file=run.log > /dev/null 2>&1 & pid=$!
 	ua=0; n=0
 	while ! grep -q 'hash sum' run.log && kill -0 $pid 2>/dev/null; do
 		sleep 5; c=$(cat $ps/current_now 2>/dev/null || echo 0); ua=$((ua + ${c#-})); n=$((n + 1))
