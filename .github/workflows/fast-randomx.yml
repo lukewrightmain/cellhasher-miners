@@ -1,0 +1,35 @@
+name: Fast RandomX miner
+
+on:
+  push:
+    paths: ["fast-randomx/**", ".github/workflows/fast-randomx.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  hash-tests:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y cmake libuv1-dev libssl-dev
+      - run: fast-randomx/build.sh linux "$PWD/out"
+      - name: Hashes match the official results
+        run: fast-randomx/tests/hash_tests.sh "$PWD/out"
+
+  android:
+    needs: hash-tests
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: fast-randomx/build.sh android "$ANDROID_NDK_LATEST_HOME" "$PWD/fast-randomx/bin"
+      # each branch carries the programs built from its own source, so phones can be tested from the branch
+      - if: github.ref != 'refs/heads/main'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add fast-randomx/bin
+          git diff --cached --quiet || { git commit -m "Rebuild fast-randomx/bin"; git pull --rebase; git push; }

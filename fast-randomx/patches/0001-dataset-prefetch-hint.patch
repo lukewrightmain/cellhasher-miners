@@ -1,0 +1,46 @@
+diff --git a/src/crypto/randomx/jit_compiler_a64.cpp b/src/crypto/randomx/jit_compiler_a64.cpp
+index 9e1c2b37..2296f742 100644
+--- a/src/crypto/randomx/jit_compiler_a64.cpp
++++ b/src/crypto/randomx/jit_compiler_a64.cpp
+@@ -28,6 +28,8 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+ 
++#include <cstdlib>
++
+ #include "crypto/randomx/jit_compiler_a64.hpp"
+ #include "crypto/common/VirtualMemory.h"
+ #include "crypto/randomx/program.hpp"
+@@ -104,6 +106,21 @@ static size_t CalcDatasetItemSize()
+ 
+ constexpr uint8_t IntRegMap[8] = { 4, 5, 6, 7, 12, 13, 14, 15 };
+ 
++// Dataset prefetch in the main loop: CH_RX_PREFETCH=0..5 picks the hint (0 PLDL1KEEP, 1 PLDL1STRM, 2 PLDL2KEEP,
++// 3 PLDL2STRM, 4 PLDL3KEEP, 5 PLDL3STRM), 6 removes the prefetch. Default 3 is upstream's. Hashes don't change.
++static uint32_t DatasetPrefetchInstr()
++{
++	static const uint32_t instr = [] {
++		const char *v = getenv("CH_RX_PREFETCH");
++		const int mode = v ? atoi(v) : 3;
++		if (mode == 6) {
++			return 0xD503201FU; // nop
++		}
++		return 0xF9800000U | (20 << 5) | static_cast<uint32_t>((mode >= 0 && mode <= 5) ? mode : 3); // prfm <hint>, [x20]
++	}();
++	return instr;
++}
++
+ JitCompilerA64::JitCompilerA64(bool hugePagesEnable, bool) :
+ 	hugePages(hugePagesJIT && hugePagesEnable),
+ 	literalPos(ImulRcpLiteralsEnd)
+@@ -167,6 +184,10 @@ void JitCompilerA64::generateProgram(Program& program, ProgramConfiguration& con
+ 	codePos = (((uint8_t*)randomx_program_aarch64_cacheline_align_mask2) - ((uint8_t*)randomx_program_aarch64));
+ 	emit32(0x121A0000 | 10 | (10 << 5) | mask, code, codePos);
+ 
++	// prfm <hint>, [x20] (follows "and x20, x20, mask" and "add x20, x20, x1")
++	codePos = (((uint8_t*)randomx_program_aarch64_cacheline_align_mask1) - ((uint8_t*)randomx_program_aarch64)) + 8;
++	emit32(DatasetPrefetchInstr(), code, codePos);
++
+ 	// Update spMix1
+ 	// eor x10, config.readReg0, config.readReg1
+ 	codePos = ((uint8_t*)randomx_program_aarch64_update_spMix1) - ((uint8_t*)randomx_program_aarch64);
