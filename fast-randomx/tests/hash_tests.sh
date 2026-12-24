@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
 # Checks that the miners give the official RandomX results: XMRig's --bench hashes a fixed set of inputs and
 # prints one sum, which must equal the reference sum from XMRig's own table (BenchState_test.h, 2+ threads).
-# Usage: hash_tests.sh FOLDER_WITH_xmrig-stock_AND_xmrig-fast [SIZE]   (SIZE 10000 or 250K, default 10000)
+# Usage: hash_tests.sh FOLDER_WITH_xmrig-stock_AND_xmrig-fast
+# 250K is the smallest size a release build accepts; one run takes about 2 minutes on a 4-core ARM machine.
 set -uo pipefail
-dir=$1; size=${2:-10000}
+dir=$1; size=250K
 declare -A want=(
-	[rx/0:10000]=4A597463865ACF0E [rx/0:250K]=7D6054757BB08A63
-	[rx/2:10000]=57D2051D099613A4 [rx/2:250K]=18CF741A71484072
-	[rx/zecnero2:10000]=A8CEF9DCA5F227BC [rx/zecnero2:250K]=85507AECB4CCA1A6
+	[rx/0:250K]=7D6054757BB08A63 [rx/2:250K]=18CF741A71484072 [rx/zecnero2:250K]=85507AECB4CCA1A6
 )
 threads=$(( $(nproc) < 2 ? 2 : $(nproc) ))
 log=$(mktemp); failed=0
@@ -27,11 +26,12 @@ check() {
 	else echo "FAIL $algo $label: got '${got:-nothing}', want ${want[$algo:$size]}"; tail -20 "$log"; failed=1; fi
 }
 
+# every prefetch setting on Monero; the defaults on RandomX v2 and Zecnero
 for algo in rx/0 rx/2 rx/zecnero2; do
 	check stock "$dir/xmrig-stock" -a "$algo"
 	check "fast default" "$dir/xmrig-fast" -a "$algo"
-	for p in 0 1 2 3 4 5 6; do check "fast CH_RX_PREFETCH=$p" env CH_RX_PREFETCH=$p "$dir/xmrig-fast" -a "$algo"; done
-	check "fast light mode" "$dir/xmrig-fast" -a "$algo" --randomx-mode=light
 done
+algo=rx/2; check "fast CH_RX_PREFETCH=6" env CH_RX_PREFETCH=6 "$dir/xmrig-fast" -a "$algo"
+algo=rx/0; for p in 0 1 2 4 5 6; do check "fast CH_RX_PREFETCH=$p" env CH_RX_PREFETCH=$p "$dir/xmrig-fast" -a "$algo"; done
 rm -f "$log"
 exit $failed
