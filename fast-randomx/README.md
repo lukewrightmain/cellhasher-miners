@@ -15,4 +15,21 @@ Goal: mine Monero faster than stock XMRig on Cellhasher phones, with hashes iden
 
 | Patch | What it does | Hashes | Speed on phones |
 |---|---|---|---|
-| 0001 dataset prefetch hint | `CH_RX_PREFETCH=0..6` picks the cache level of the dataset prefetch (upstream: 3, PLDL2STRM; 6 = none) | unchanged (a prefetch is only a hint) | not measured yet |
+| 0001 dataset prefetch hint | Prefetches the next dataset line with PLDL1STRM instead of upstream's PLDL2STRM. `CH_RX_PREFETCH=0..6` picks another (3 = upstream, 6 = none) | unchanged (a prefetch is only a hint) | +1.7% on a Galaxy Z Fold3 |
+
+## Measured
+
+Galaxy Z Fold3 R3CRB0726FZ (Snapdragon 888), cores 4-7, 4 threads, 250K benchmark started from `adb shell`, two rounds,
+programs taking turns, phone cooled to 37-38 C before each run (ended at 52-55 C). All hash sums correct.
+
+| Program | Round 1 | Round 2 |
+|---|---|---|
+| stock | 681.6 | 682.8 |
+| prefetch 0 PLDL1KEEP | 665.4 | 667.1 |
+| **prefetch 1 PLDL1STRM (new default)** | **692.8** | **694.8** |
+| prefetch 2 PLDL2KEEP | 685.5 | 683.7 |
+| prefetch 3 PLDL2STRM (same as stock) | 671.2 | 683.9 |
+| prefetch 4 PLDL3KEEP | 651.1 | 649.1 |
+
+Stock over 1M hashes (heat included): 689.9 H/s. Without any prefetch the speed halves (ARM server test), so memory
+latency is what limits these phones; changes to the hashing code itself can only win a few percent.

@@ -27,12 +27,12 @@ check() {
 	else echo "FAIL $algo $label: got '${got:-nothing}', want ${want[$algo:$size]}"; tail -20 "$log" "$log.out"; failed=1; fi
 }
 
-# every prefetch setting on Monero; the defaults on RandomX v2 and Zecnero
+# every prefetch setting on Monero (the default is 1); the defaults on RandomX v2 and Zecnero
 for algo in rx/0 rx/2 rx/zecnero2; do
 	check stock "$dir/xmrig-stock" -a "$algo"
 	check "fast default" "$dir/xmrig-fast" -a "$algo"
 done
 algo=rx/2; check "fast CH_RX_PREFETCH=6" env CH_RX_PREFETCH=6 "$dir/xmrig-fast" -a "$algo"
-algo=rx/0; for p in 0 1 2 4 5 6; do check "fast CH_RX_PREFETCH=$p" env CH_RX_PREFETCH=$p "$dir/xmrig-fast" -a "$algo"; done
+algo=rx/0; for p in 0 2 3 4 5 6; do check "fast CH_RX_PREFETCH=$p" env CH_RX_PREFETCH=$p "$dir/xmrig-fast" -a "$algo"; done
 rm -f "$log" "$log.out"
 exit $failed
