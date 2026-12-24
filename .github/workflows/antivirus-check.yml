@@ -1,0 +1,54 @@
+name: Antivirus check
+on:
+  push:
+    branches: [test/antivirus-check]
+jobs:
+  defender:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: |
+          $mp = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe"
+          Get-MpPreference | Select-Object ExclusionPath, DisableRealtimeMonitoring, DisableArchiveScanning, MAPSReporting, PUAProtection | Format-List
+          Get-MpPreference | ForEach-Object { $_.ExclusionPath } | Where-Object { $_ } | ForEach-Object { Remove-MpPreference -ExclusionPath $_ }
+          Set-MpPreference -DisableArchiveScanning $false -PUAProtection Enabled -MAPSReporting Advanced -SubmitSamplesConsent NeverSend
+          & $mp -SignatureUpdate | Select-Object -Last 3
+          Get-MpComputerStatus | Select-Object AntivirusEnabled, AMServiceEnabled, AntivirusSignatureVersion, AntivirusSignatureLastUpdated | Format-List
+          $d = "C:\avtest"; mkdir $d | Out-Null
+          Copy-Item app\cellhasher-miner.apk $d
+          Copy-Item app\cellhasher-miner.apk "$d\m.zip"; Expand-Archive "$d\m.zip" "$d\unpacked"; Remove-Item "$d\m.zip"
+          # Control 1: the harmless standard antivirus test text, alone and in a zip.
+          $e = 'X5O!P%@AP[4\PZX54(P^)7CC)7}$' + 'EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*'
+          mkdir "$d\control" | Out-Null; [IO.File]::WriteAllText("$d\control\test.com", $e)
+          Compress-Archive "$d\control\test.com" "$d\control\test.zip"
+          # The app inside an installer, made the way Tauri makes one (NSIS, lzma).
+          choco install nsis -y --no-progress | Select-Object -Last 2
+          @"
+          SetCompressor /SOLID lzma
+          Name "Test"
+          OutFile "$d\setup.exe"
+          InstallDir "`$LOCALAPPDATA\avtest"
+          Section
+          SetOutPath `$INSTDIR
+          File "$d\cellhasher-miner.apk"
+          SectionEnd
+          "@ | Set-Content t.nsi
+          & "${env:ProgramFiles(x86)}\NSIS\makensis.exe" t.nsi | Select-Object -Last 3
+          foreach ($p in "$d\control", "$d\cellhasher-miner.apk", "$d\unpacked", "$d\setup.exe") {
+            "=== $p"
+            & $mp -Scan -ScanType 3 -File $p -DisableRemediation
+            "exit $LASTEXITCODE"
+          }
+          Get-ChildItem -Recurse "$d\unpacked\lib" | Select-Object Name, Length
+          exit 0
+  clamav:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update -q && sudo apt-get install -yq clamav >/dev/null
+          sudo systemctl stop clamav-freshclam || true
+          sudo freshclam | tail -3
+          mkdir u && unzip -q app/cellhasher-miner.apk -d u
+          clamscan --detect-pua=yes -r app u || true
