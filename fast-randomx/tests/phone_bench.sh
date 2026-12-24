@@ -41,7 +41,7 @@ while [ $i -le "$rounds" ]; do
 	echo "== round $i"
 	run stock 250K ./xmrig-stock
 	run fast-p3 250K env CH_RX_PREFETCH=3 ./xmrig-fast
-	for p in 0 1 2 4 6; do run "fast-p$p" 250K env CH_RX_PREFETCH=$p ./xmrig-fast; done
+	for p in 0 1 2 4; do run "fast-p$p" 250K env CH_RX_PREFETCH=$p ./xmrig-fast; done
 	i=$((i + 1))
 done
 echo "== long runs (heat throttling included)"

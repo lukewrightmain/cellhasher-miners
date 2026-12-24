@@ -2,7 +2,7 @@ name: Fast RandomX miner
 
 on:
   push:
-    paths: ["fast-randomx/**", ".github/workflows/fast-randomx.yml"]
+    paths: ["fast-randomx/**", ".github/workflows/fast-randomx.yml", "!fast-randomx/tests/phone_bench.sh", "!fast-randomx/**/*.md"]
   workflow_dispatch:
 
 permissions:
