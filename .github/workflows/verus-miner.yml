@@ -1,0 +1,37 @@
+name: Verus miner
+
+on:
+  push:
+    paths: ["verus-miner/**", ".github/workflows/verus-miner.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y clang lld libcurl4-openssl-dev libjansson-dev libssl-dev
+      - name: Hash tests
+        run: verus-miner/tests/hash_tests.sh
+      - name: Fee test
+        run: |
+          verus-miner/build.sh "$PWD/miner" -DFEE_PERIOD=20 -DFEE_SLICE=4 '-DFEE_URL="stratum+tcp://127.0.0.1:5002"'
+          python3 verus-miner/tests/fee_test.py ./miner
+
+  android:
+    needs: test
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: verus-miner/build-android.sh "$ANDROID_NDK_LATEST_HOME" verus-miner/bin/ccminer
+      # phones download bin/ccminer from main, so each branch carries the program built from its own source
+      - if: github.ref != 'refs/heads/main'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add verus-miner/bin/ccminer
+          git diff --cached --quiet || { git commit -m "Rebuild verus-miner/bin/ccminer"; git push; }
